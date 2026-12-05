@@ -48,3 +48,22 @@
   force rises). A vision-only policy imitates the command without seeing the force it reacts to, so it cannot
   reproduce the feedback. This is exactly the A2 hypothesis; vision_touch is the test.
 - All ACT evaluations from here use `--ensemble 0.01`.
+
+## A2 result: touch helps grasping, not gentleness (2026-12-06)
+100 held-out seeds (50000+), seed-0 models, 20k steps, log grip. Wilson 95% CIs.
+| policy | execution | success | crushed | not grasped | median peak grip |
+|---|---|---|---|---|---|
+| vision | 8-step chunks | 2% [0.6, 7.0] | 46% | 40% | 3.80 N |
+| vision_touch | 8-step chunks | 10% [5.5, 17.4] | 57% | 25% | 3.73 N |
+| vision | ensemble 0.01 | 13% [7.8, 21.0] | 64% | 4% | 3.76 N |
+| vision_touch | ensemble 0.01 | 20% [13.3, 28.9] | 64% | 4% | 3.69 N |
+- Ensembled gap 7 pp, not significant (two-proportion z ≈ 1.3). By category (ensembled): crisps 1/37 → 9/37,
+  egg cartons 3/32 → 3/32, fruit 9/31 → 8/31.
+- Touch does not lower grip force: both crush 64% at the same peak grip, about 0.8 N above the scripted controllers.
+  BC copies the expert's force-feedback *command*, not the loop. Without demos of over-squeezing and recovering,
+  the touch input has nothing to correct against. Consistent with A3 (touch predicts f_min, R² 0.88, but late use
+  doesn't help) and A4 (SAC+touch, which experiences crushes, 80.2%).
+- Stop rule applied: two ACT rounds done (gripper precision, then execution). Not pursued: more seeds, DAgger with the
+  privileged expert as the corrector (the principled fix for drift and feedback imitation), and a gripper-force
+  head trained on residuals. DAgger is the first thing to try with more time.
+- A7 ACT arms dropped on this basis (see report/notes/a7.md).
