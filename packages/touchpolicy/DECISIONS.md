@@ -29,3 +29,22 @@
   error to be impossible. The hidden per-robot grip gain makes this worse for vision-only.
 - Fix: train the gripper channel in log space (`grip_to_log` / `grip_from_log`, stats patched; `--grip_raw`
   restores the old behaviour) and train longer (20k steps). Old models kept as `runs/act_*_s0_gripraw8k`.
+
+## Second round: the log-grip fix alone did not help; it was closed-loop execution (2026-12-05, evening)
+- Vision ACT, log grip, 20k steps (train loss ~1e-5): 2/100 held-out, and **1/30 on its own training seeds**,
+  so not a generalisation problem.
+- Teacher-forced check (sim driven by the expert's recorded actions, policy queried at every step with the live
+  sim observation vs the dataset frame): identical predictions, joint error 0.02–0.04 rad. No observation
+  mismatch; the policy is accurate on the expert's state distribution and fails by compounding drift.
+- Execution mode on the same checkpoint, 30 held-out seeds:
+  | execution | success | crushed | not grasped |
+  |---|---|---|---|
+  | 8-step chunks (default, as trained) | 2% (n=100) | 46% | 40% |
+  | replan every step, no blending | 0% | 0% | 100% (gripper never settles) |
+  | **temporal ensembling 0.01** (ACT paper) | **10%** | 67% | **0%** |
+- Ensembling fixes reaching and grasping; what remains is force. ACT's median peak grip is 3.73 N vs 2.9 N for
+  every scripted controller on the same seeds; it reaches the crush threshold (peak/crush = 1.0 vs 0.62–0.66).
+  Reading: the privileged expert's gripper command is the output of a *force feedback loop* (command drops as pad
+  force rises). A vision-only policy imitates the command without seeing the force it reacts to, so it cannot
+  reproduce the feedback. This is exactly the A2 hypothesis; vision_touch is the test.
+- All ACT evaluations from here use `--ensemble 0.01`.

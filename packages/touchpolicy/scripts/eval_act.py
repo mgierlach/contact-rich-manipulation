@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from lerobot.policies.act.modeling_act import ACTPolicy
+from lerobot.policies.act.modeling_act import ACTPolicy, ACTTemporalEnsembler
 from lerobot.policies.act.processor_act import make_act_pre_post_processors
 from tacsim.env import TacSimEnv
 from tacsim.evaluate import outcome_table
@@ -36,10 +36,18 @@ def main():
     ap.add_argument("--seed0", type=int, default=50_000)      # disjoint from training seeds
     ap.add_argument("--tactile_noise", default=None)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--ensemble", type=float, default=None,
+                    help="temporal ensembling coefficient (ACT paper: 0.01): replan every step, blend chunks")
+    ap.add_argument("--n_action_steps", type=int, default=None, help="override executed steps per chunk")
     a = ap.parse_args()
     ck = Path(a.ckpt)
     meta = json.loads((ck / "train_meta.json").read_text())
     policy = ACTPolicy.from_pretrained(ck).to(device()).eval()
+    if a.ensemble is not None:
+        policy.config.temporal_ensemble_coeff, policy.config.n_action_steps = a.ensemble, 1
+        policy.temporal_ensembler = ACTTemporalEnsembler(a.ensemble, policy.config.chunk_size)
+    elif a.n_action_steps is not None:
+        policy.config.n_action_steps = a.n_action_steps
     with open(ck / "stats.pkl", "rb") as f:
         stats = pickle.load(f)
     pre, post = make_act_pre_post_processors(policy.config, dataset_stats=stats)
@@ -60,7 +68,8 @@ def main():
             obs, _, term, trunc, info = env.step(act.squeeze(0).cpu().numpy())
             done = term or trunc
         inst = info["instance"]
-        rows.append(dict(ckpt=ck.name, variant=meta["variant"], train_seed=meta["seed"], seed=a.seed0 + i,
+        rows.append(dict(ckpt=ck.name, variant=meta["variant"], ensemble=a.ensemble,
+                         n_action_steps=policy.config.n_action_steps, train_seed=meta["seed"], seed=a.seed0 + i,
                          category=inst["category"], outcome=info["outcome"], peak_grip=info["peak_grip"],
                          crush=inst["crush"], f_min=inst["f_min"], grip_gain=info["grip_gain"], steps=info["steps"]))
     df = pd.DataFrame(rows)
