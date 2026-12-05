@@ -30,11 +30,13 @@ def main():
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max_episodes", type=int, default=None)
+    ap.add_argument("--episodes_file", default=None,
+                    help="JSON list of episode indices to train on (overrides the success-only default; used by A7)")
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
-    eps = success_episodes(a.data)
+    eps = json.loads(Path(a.episodes_file).read_text()) if a.episodes_file else success_episodes(a.data)
     if a.max_episodes:
         eps = eps[: a.max_episodes]
     repo = f"local/{Path(a.data).name}"
