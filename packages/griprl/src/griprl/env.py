@@ -28,10 +28,14 @@ class GripForceEnv(gym.Env):
     metadata = {"render_modes": []}  # noqa: RUF012 (gymnasium convention)
 
     def __init__(self, split: str = "fragile", tactile: bool = True, reward: str = "sparse",
-                 tactile_noise: dict | None = None, seed_offset: int = 0):
+                 tactile_noise: dict | None = None, seed_offset: int = 0, force_range: float = RANGE,
+                 avoid_penalty: float = -0.5):
         self.sim = TacSimEnv(split=split, tactile_noise=tactile_noise)
         self.cats = SPLIT_CATEGORIES[split]
         self.tactile, self.reward_mode, self.seed_offset = tactile, reward, seed_offset
+        # v2 (2026-12-05): avoid_penalty=-1 removes the cheap "under-grip and time out" exit; force_range=2 limits the
+        # damage done by early exploration
+        self.force_range, self.avoid_penalty = force_range, avoid_penalty
         n = len(self.cats) + len(FORCE_PHASES) + 4 + (12 if tactile else 0)
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, (n,), np.float32)
         self.action_space = gym.spaces.Box(-1.0, 1.0, (1,), np.float32)
@@ -88,7 +92,7 @@ class GripForceEnv(gym.Env):
 
     def step(self, action):
         a = float(np.clip(np.asarray(action).reshape(-1)[0], -1, 1))
-        f = self._f_cat * RANGE ** a
+        f = self._f_cat * self.force_range ** a
         done, info = self._advance(f)
         r = 0.0
         if self.reward_mode == "dense":
@@ -98,7 +102,7 @@ class GripForceEnv(gym.Env):
             r -= 0.02 * max(0.0, (st.max_slip - self._last_slip) * 1000)
             self._last_slip = st.max_slip
         if done:
-            r += TERMINAL.get(info["outcome"], -0.5)
+            r += TERMINAL.get(info["outcome"], self.avoid_penalty)
             return np.zeros(self.observation_space.shape, np.float32), r, True, False, \
                 {"outcome": info["outcome"], "category": info["instance"]["category"], "force": f}
         return self._features(*self._cur), r, False, False, {"force": f}

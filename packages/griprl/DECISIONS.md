@@ -18,3 +18,26 @@
   policy that learns to never grasp fragile items would show up there.
 - Held-out evaluation uses instance seeds 70,000+ for the curves and 50,000–50,299 for the final evaluation. The final
   seeds are the same as the gripforce controller comparison, so the tables are directly comparable.
+
+## v1 matrix results (24 runs, 300 held-out instances each, seeds 50,000+; `results/rl_final.csv`, `rl_curves.png`)
+| algo | reward | proprio only | + tactile |
+|---|---|---|---|
+| PPO (300k) | sparse | 20.3% [17.8, 23.1] | 43.3% [40.1, 46.6] |
+| PPO (300k) | dense | 27.4% | 34.6% |
+| SAC (150k) | sparse | 55.4% [52.2, 58.7] | **66.8%** [63.6, 69.8] |
+| SAC (150k) | dense | 50.8% | 65.7% |
+
+- **Touch helps in every cell.** With SAC sparse, egg-carton success goes from 44% to 72%: touch matters most on the fragile tail.
+- **But every RL arm is below the a=0 baseline** (= the vision-only planner, 79.3%). Learning made the base policy worse.
+- Reward-hacking check (the `avoided` column): 24–52% timeouts or not-grasped for proprio-only, with force factor
+  0.34–0.78. **The agent learned to under-grip**, because a timeout cost −0.5 and a crush or drop −1, so
+  "don't really grasp" was the cheap exit. Touch reduces it (10–34%) but doesn't remove it.
+- Curves: the first evaluation (50k) is already below 79%. Exploration over a ×1/3–×3 force range is destructive early on.
+  SAC with touch was still rising at 150k (75% on the curve set).
+- The dense privileged shaping didn't help (equal or worse), so it's not worth its privileged-information cost.
+- Crash fixes during the run: an instance ending before the first decision crashed reset (now resampled and counted:
+  0 in 300 eval resets); a parallel-worker race on tacsim's scene XML (now an atomic write).
+
+## v2 (second and final attempt under the stop rule)
+- SAC only, sparse, `avoid_penalty=-1` (avoidance is as bad as failure), `force_range=2`, 300k steps, tactile 0/1 × 3 seeds.
+- `scripts/run_matrix_v2.sh` → `runs_v2/`.
