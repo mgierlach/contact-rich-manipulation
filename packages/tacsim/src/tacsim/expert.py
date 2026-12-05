@@ -99,7 +99,19 @@ class ScriptedExpert:
 
     # ------------------------------------------------------------------ rollout
     def rollout(self, record: bool = True, max_steps: int | None = None):
-        """Run one episode from the current env state. Returns (frames, final_info)."""
+        """Run one episode from the current env state. Returns (frames, final_info).
+        Each frame is (observation the action was computed from, action, info after the step)."""
+        g = self.rollout_gen(record, max_steps)
+        try:
+            next(g)
+            while True:
+                g.send(None)
+        except StopIteration as stop:
+            return stop.value
+
+    def rollout_gen(self, record: bool = True, max_steps: int | None = None):
+        """Generator version of `rollout`. At every force-controlled step it yields (phase, step, obs, f_cmd)
+        and accepts an optional override of the force target via send(); used by RL wrappers."""
         e = self.env
         frames = []
         obs = e._obs()
@@ -145,8 +157,12 @@ class ScriptedExpert:
                 q, _ = e.ik_face.solve(pos, y, q, iters=30)
                 if self.noise:
                     q = q + self.noise * self.rng.standard_normal(5)
-                if self.force_hook is not None and force is not None:
-                    f_cmd = self.force_hook(name, k, obs, f_cmd)
+                if force is not None:
+                    if self.force_hook is not None:
+                        f_cmd = self.force_hook(name, k, obs, f_cmd)
+                    override = yield (name, k, obs, f_cmd)
+                    if override is not None:
+                        f_cmd = float(override)
                 f_use = f_cmd
                 if force is not None and self.mode != "vision_only":
                     # gentle grasp: from first contact, ramp the force target 40% -> 100% over RAMP_STEPS
