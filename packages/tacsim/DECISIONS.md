@@ -2,6 +2,27 @@
 
 Newest first. Each entry: what changed, why, the evidence. Numbers are from `scripts/eval_experts.py`.
 
+## NEXT (designed, not implemented): narrow-band "fragile" split
+Overrides only the physics ranges (geometry unchanged) for egg_carton, crisps_bag and fruit. It would be
+selected with `TacSimEnv(split="fragile")` and threaded through `sample_instance` / `category_mean`.
+Monte-Carlo design check (20k samples each). Columns:
+- feasible: f_min < 0.7·crush
+- oracle-ok: the true-instance target holds without crushing
+- category+loop: the category target, tracked exactly
+- open-loop: the category target × hidden gain U(0.6, 1.4)
+
+| ranges (mass kg, μ, crush N) | feasible | oracle-ok | category+loop | open-loop |
+|---|---|---|---|---|
+| egg standard (.05–.12, .4–.8, 2–5) | 0.98 | 1.00 | 1.00 | 0.94 |
+| egg F1 (.05–.15, .35–.8, 1.5–4.5) | 0.82 | 0.95 | 0.87 | 0.82 |
+| crisps F1 (.03–.10, .35–.9, 1.2–4.0) | 0.93 | 0.99 | 0.91 | 0.87 |
+| fruit F1 (.08–.25, .3–.8, 2.5–8.0) | 0.80 | 0.94 | 0.85 | 0.80 |
+| F2 (wider still) | 0.79–0.86 | 0.91–0.95 | 0.79–0.82 | 0.76–0.80 |
+
+This explains the standard-split result: there, category-average force is ≥ 0.94 "ok" even open loop.
+**Plan:** use F1. It gives an oracle-to-open-loop gap of 8–14 points per category, with most instances
+feasible. Then rerun `eval_experts.py` and check that the simulated gap matches this analytic one.
+
 ## Expert design frozen (300 shared instances, crush on, hidden gripper gain on)
 | mode | success [95% Wilson] | crushed | dropped |
 |---|---|---|---|
