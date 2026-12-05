@@ -52,8 +52,10 @@ def main():
     print("\nforce factor by category (tactile=1):")
     print(F[F.tactile == 1].groupby(["algo", "reward", "category"]).mean_force_factor.mean().unstack().round(2).to_string())
 
-    combos = [(al, rw) for al in ("ppo", "sac") for rw in ("sparse", "dense")]
-    fig, axes = plt.subplots(1, 4, figsize=(12, 3.2), dpi=150, sharey=True)
+    combos = [(al, rw) for al in ("ppo", "sac") for rw in ("sparse", "dense")
+              if ((C.algo == al) & (C.reward == rw)).any()]
+    fig, axes = plt.subplots(1, len(combos), figsize=(3 * len(combos) + 0.5, 3.2), dpi=150, sharey=True, squeeze=False)
+    axes = axes[0]
     for ax, (al, rw) in zip(axes, combos):
         for t in (0, 1):
             g = C[(C.algo == al) & (C.reward == rw) & (C.tactile == t)]
@@ -69,9 +71,9 @@ def main():
         ax.spines["left"].set_color("#9c9c9c"); ax.spines["bottom"].set_color("#9c9c9c")
     axes[0].set_ylabel("success on held-out instances", fontsize=8, color="#666666")
     axes[0].legend(frameon=False, fontsize=7.5, loc="lower right")
-    fig.suptitle("Learning the grip force with RL (fragile split; mean and range over 3 seeds)", x=0.01, ha="left",
+    fig.suptitle("Learning the grip force with RL\n(fragile split; mean and range over 3 seeds)", x=0.01, ha="left",
                  fontsize=10, color="#191919")
-    fig.tight_layout(rect=(0, 0, 1, 0.93)); fig.savefig(out / "rl_curves.png")
+    fig.tight_layout(rect=(0, 0, 1, 0.86)); fig.savefig(out / "rl_curves.png")
 
 
 if __name__ == "__main__":

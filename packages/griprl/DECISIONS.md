@@ -41,3 +41,29 @@
 ## v2 (second and final attempt under the stop rule)
 - SAC only, sparse, `avoid_penalty=-1` (avoidance is as bad as failure), `force_range=2`, 300k steps, tactile 0/1 × 3 seeds.
 - `scripts/run_matrix_v2.sh` → `runs_v2/`.
+
+## v2 results: the fix worked (same 300 held-out instances, seeds 50,000–50,299)
+Scripted baselines were re-run on exactly these instances (`tacsim/results/experts_fragile_s50000.csv`).
+The earlier 79.3/82.7/88.7 numbers were on seeds 10,000+, a different draw.
+
+| controller | success [95% Wilson] | crushed | dropped | avoided |
+|---|---|---|---|---|
+| privileged expert (knows the hidden physics) | 83.7% [79.1, 87.4] | 6.0% | 6.0% | 4.3% |
+| **SAC + touch** (3 seeds × 300; seed range 80.0–80.7) | **80.2% [77.5, 82.7]** | 11.7% | 5.1% | 3.0% |
+| scripted force loop (tactile_reactive) | 76.3% [71.2, 80.8] | 20.0% | 2.3% | 1.3% |
+| vision only (= RL action 0) | 74.7% [69.5, 79.3] | 20.7% | 3.3% | 1.4% |
+| SAC proprio only (3 seeds × 300) | 61.8% [58.6, 64.9] | 7.9% | 8.0% | 22.3% |
+
+- **RL with touch, from a sparse terminal reward, beats both hand-designed controllers.** It closes **61%** of the
+  vision → privileged gap ((80.2 − 74.7)/(83.7 − 74.7)). It mostly does this by halving crushes (20.7% → 11.7%), at
+  the cost of a few more drops.
+- **RL without touch is *worse than doing nothing*** (61.8 vs 74.7). With no instance information, the best it can do is
+  shade the force per category, and it overfits noise into under-gripping (22% avoided). On this task the bottleneck
+  is information, not optimisation, which is the same conclusion as the information-gap figure.
+- What changed from v1:
+  1. **Reward:** avoidance (timeout or not-grasped) now costs as much as failure. This removed the under-grip
+     exploit for the touch agent (avoided 3%).
+  2. **Action range** ×2 instead of ×3.
+  3. **Longer training:** 300k steps instead of 150k.
+
+  The v1 → v2 change is reported as a reward-design lesson, not hidden.
