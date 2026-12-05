@@ -4,3 +4,4 @@ data/
 results/**/*.mp4
 results/**/*.gif
 assets/third_party/**/*.stl
+runs/
