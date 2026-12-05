@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Touch In, Force Out for SmolVLA: tactile tokens, force output and imagined-force ablation arms"
 requires-python = ">=3.12"
 dependencies = [
+    "lerobot[smolvla]>=0.4.4",
     "tacdata",
     "tacsim",
 ]
