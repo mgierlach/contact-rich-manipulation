@@ -161,19 +161,21 @@ class ScriptedExpert:
                         self._tau_scale = float(np.clip(self._tau_scale * step, 0.3, 2.0))
                 tau = torque_for_force(f_use, self.k) * self._tau_scale if force is not None else 1.0
                 action = np.r_[q, grip, tau].astype(np.float32)
+                obs_in = obs
                 obs, _, term, _trunc, info = e.step(action)
                 self.force_trace.append((info["grip_force"], f_use if force is not None else np.nan))
                 if record:
-                    frames.append((obs, action, info))
+                    frames.append((obs_in, action, {**info, "phase": name}))
                 if term or (max_steps and e.stats.steps >= max_steps):
                     return frames, info
             site, cur_yaw = pos, yaw
         # let it settle for success detection
         for _ in range(10):
             action = np.r_[q, OPEN, 1.0].astype(np.float32)
+            obs_in = obs
             obs, _, term, _trunc, info = e.step(action)
             if record:
-                frames.append((obs, action, info))
+                frames.append((obs_in, action, {**info, "phase": "home"}))
             if term:
                 break
         return frames, info

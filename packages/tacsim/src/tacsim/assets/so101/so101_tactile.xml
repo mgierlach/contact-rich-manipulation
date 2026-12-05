@@ -223,6 +223,7 @@
                   <site name="taxels_fixed" pos="-0.0125 0 0" xyaxes="0 1 0 0 0 -1" size="0.002" group="4"/>
                   <site name="grasp_face" pos="0.0030 0 0" quat="1 0 1 0" size="0.002" group="4"/>
                 </body>
+                <camera name="wrist" pos="0.05 0 -0.02" xyaxes="0 1 0 -0.899 0 0.438" fovy="75"/>
                 <!-- Frame gripperframe -->
                 <site group="3" name="gripperframe" pos="0.012 -0.000218 -0.098127" quat="1 0 1 0"/>
                 <!-- Camera mount -->

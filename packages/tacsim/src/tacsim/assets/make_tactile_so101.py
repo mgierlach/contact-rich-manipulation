@@ -93,13 +93,18 @@ SENSORS = f"""
 """
 
 
+# wrist camera on the gripper housing, looking down the fingers at the grasp (like the SO-101 wrist-cam mount)
+WRIST_CAM = """                <camera name="wrist" pos="0.05 0 -0.02" xyaxes="0 1 0 -0.899 0 0.438" fovy="75"/>
+"""
+
+
 def build(out: Path = OUT) -> Path:
     x = SRC.read_text()
     x = x.replace('<mujoco model="so101">', '<mujoco model="so101_tactile">', 1)
     x = x.replace('    <default class="sts3215">', PAD_DEFAULT + '    <default class="sts3215">', 1)
     anchor = "                <!-- Frame gripperframe -->"
     assert anchor in x
-    x = x.replace(anchor, FIXED + anchor, 1)
+    x = x.replace(anchor, FIXED + WRIST_CAM + anchor, 1)
     anchor2 = '''                  <geom name="moving_jaw_box3" class="collision_gripper" type="box" size="0.001 0.005 0.006"
                     pos="-0.0093 -0.067 0.01875"/>'''
     assert anchor2 in x
