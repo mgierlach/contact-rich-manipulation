@@ -49,7 +49,7 @@ def main():
         stats[ENV] = env_state_stats(stats)
     stats_t = {k: {s: torch.as_tensor(np.asarray(x), dtype=torch.float32) for s, x in v.items()
                    if np.asarray(x).dtype.kind in "fiu"} for k, v in stats.items()}
-    pre, post = make_act_pre_post_processors(cfg, dataset_stats=stats_t)
+    pre, _post = make_act_pre_post_processors(cfg, dataset_stats=stats_t)
     policy = ACTPolicy(cfg).to(device()).train()
     opt = torch.optim.AdamW([
         {"params": [p for n, p in policy.named_parameters() if "backbone" not in n and p.requires_grad]},
