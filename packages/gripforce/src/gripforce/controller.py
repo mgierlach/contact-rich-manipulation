@@ -32,10 +32,10 @@ def online_features(category: str, close_obs: dict, lift_obs: list[dict]) -> dic
 
 
 class LiftProbe:
-    def __init__(self, model_path: str | Path, env):
+    def __init__(self, model_path: str | Path, env, force_q: float = FORCE_Q):
         with open(model_path, "rb") as f:
             blob = pickle.load(f)
-        self.model, self.cols, self.env = blob["model"], blob["cols"], env
+        self.model, self.cols, self.env, self.force_q = blob["model"], blob["cols"], env, force_q
         self.reset()
 
     def reset(self):
@@ -54,6 +54,6 @@ class LiftProbe:
                 self.f_hat = float(np.exp(self.model.predict(x)[0]))
                 hi = 0.7 * category_mean(cat, self.env.split).crush       # crush is not observable: category prior
                 lo = min(self.f_hat, hi)
-                self.target = float(np.exp(np.log(lo) + FORCE_Q * (np.log(hi) - np.log(lo))))
+                self.target = float(np.exp(np.log(lo) + self.force_q * (np.log(hi) - np.log(lo))))
                 return self.target
         return f_cmd

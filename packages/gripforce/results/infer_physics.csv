@@ -1,0 +1,26 @@
+target,features,model,r2,n
+log_mass,category only (vision),ridge,0.6858429348144114,521
+log_mass,+ touch at close,ridge,0.1824596603457691,521
+log_mass,+ touch at close,gbm,0.7644021558577864,521
+log_mass,+ touch during lift,ridge,0.8913265566376575,521
+log_mass,+ touch during lift,gbm,0.9051338519016972,521
+inst_mu,category only (vision),ridge,0.024331759980938394,521
+inst_mu,+ touch at close,ridge,0.1919605149533209,521
+inst_mu,+ touch at close,gbm,0.5457457048388974,521
+inst_mu,+ touch during lift,ridge,0.39281500970438865,521
+inst_mu,+ touch during lift,gbm,0.7221008095756356,521
+log_fmin,category only (vision),ridge,0.6116335625003951,521
+log_fmin,+ touch at close,ridge,0.6298879109765958,521
+log_fmin,+ touch at close,gbm,0.7093433963903706,521
+log_fmin,+ touch during lift,ridge,0.8028218510006494,521
+log_fmin,+ touch during lift,gbm,0.8748126176275326,521
+log_crush,category only (vision),ridge,0.5736543185949214,521
+log_crush,+ touch at close,ridge,0.590738973568794,521
+log_crush,+ touch at close,gbm,0.45305552979862573,521
+log_crush,+ touch during lift,ridge,0.5836664258388701,521
+log_crush,+ touch during lift,gbm,0.5047497475070519,521
+grip_gain,category only (vision),ridge,-0.0012585758027650051,521
+grip_gain,+ touch at close,ridge,0.8896872827816837,521
+grip_gain,+ touch at close,gbm,0.9767253236895558,521
+grip_gain,+ touch during lift,ridge,0.8942173672645315,521
+grip_gain,+ touch during lift,gbm,0.964204646300372,521

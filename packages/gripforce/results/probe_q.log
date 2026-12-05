@@ -1,0 +1,13 @@
+lift_probe_q0.25: 239s
+lift_probe_q0.5: 200s
+             arm   n  success  crushed  dropped  timeout  not_grasped  sim_error  success_lo  success_hi
+lift_probe_q0.25 300    0.577    0.193    0.217    0.003         0.01        0.0        0.52       0.631
+ lift_probe_q0.5 300    0.723    0.210    0.053    0.003         0.01        0.0        0.67       0.771
+             arm   category   n  success  crushed  dropped  timeout  not_grasped  sim_error  success_lo  success_hi
+lift_probe_q0.25 crisps_bag 104     0.31     0.20     0.45     0.01         0.03        0.0        0.23        0.40
+lift_probe_q0.25 egg_carton  95     0.66     0.23     0.11     0.00         0.00        0.0        0.56        0.75
+lift_probe_q0.25      fruit 101     0.77     0.15     0.08     0.00         0.00        0.0        0.68        0.84
+ lift_probe_q0.5 crisps_bag 104     0.58     0.23     0.15     0.01         0.03        0.0        0.48        0.67
+ lift_probe_q0.5 egg_carton  95     0.76     0.24     0.00     0.00         0.00        0.0        0.66        0.83
+ lift_probe_q0.5      fruit 101     0.84     0.16     0.00     0.00         0.00        0.0        0.76        0.90
+PROBEQ_DONE

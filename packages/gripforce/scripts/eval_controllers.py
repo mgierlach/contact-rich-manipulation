@@ -20,11 +20,15 @@ def main():
     ap.add_argument("--seed0", type=int, default=50_000)     # disjoint from the dataset seeds
     ap.add_argument("--split", default="fragile")
     ap.add_argument("--out", default="results/controllers.csv")
+    ap.add_argument("--probe_q", type=float, nargs="*", default=None,
+                    help="only run lift_probe arms at these force quantiles (0 = aim at f_hat)")
     a = ap.parse_args()
     env = TacSimEnv(split=a.split)
     probe = LiftProbe(a.estimator, env)
     arms = {"vision_only": ("vision_only", None), "force_loop": ("tactile_reactive", None),
             "lift_probe": ("tactile_reactive", probe), "privileged": ("privileged", None)}
+    if a.probe_q is not None:
+        arms = {f"lift_probe_q{q:g}": ("tactile_reactive", LiftProbe(a.estimator, env, force_q=q)) for q in a.probe_q}
     rows = []
     for arm, (mode, hook) in arms.items():
         t = time.time()
