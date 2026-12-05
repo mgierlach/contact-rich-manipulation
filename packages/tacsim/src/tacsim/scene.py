@@ -1,6 +1,7 @@
 """Build the tacsim MuJoCo model: tactile SO-101 on a table, a place tray, cameras, one body per category."""
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -72,7 +73,12 @@ def scene_xml() -> str:
 @lru_cache(maxsize=1)
 def _xml_path() -> str:
     p = ASSETS / "tacsim_scene.xml"
-    p.write_text(scene_xml())
+    xml = scene_xml()
+    if not p.exists() or p.read_text() != xml:
+        # atomic: parallel workers must never read a half-written file
+        tmp = p.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(xml)
+        os.replace(tmp, p)
     return str(p)
 
 

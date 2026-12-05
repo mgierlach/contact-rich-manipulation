@@ -51,6 +51,8 @@ class GripForceEnv(gym.Env):
             parts.append(np.concatenate([s.reshape(-1), d.reshape(-1)]).astype(np.float32))
         return np.concatenate(parts)
 
+    n_uncontrollable = 0
+
     def _advance(self, override):
         """Send the force override, run until the next force-controlled step or the end of the episode."""
         try:
@@ -67,11 +69,20 @@ class GripForceEnv(gym.Env):
     def reset(self, seed: int | None = None, options: dict | None = None):
         super().reset(seed=seed)
         s = seed if seed is not None else int(self.np_random.integers(1 << 30))
-        self.sim.reset(seed=s + self.seed_offset, options=options)
-        self.expert = ScriptedExpert(self.sim, "vision_only")
-        self._gen = self.expert.rollout_gen(record=False)
-        self._close_ref, self._f_cat, self._last_slip = None, None, 0.0
-        phase, k, obs, f_cmd = next(self._gen)
+        for attempt in range(10):
+            # an instance can end (e.g. crushed by the open-loop close) before the first force decision; the agent has
+            # no say in it, so resample deterministically and count it instead of crashing the vector env
+            self.sim.reset(seed=s + self.seed_offset + attempt * 1_000_003, options=options)
+            self.expert = ScriptedExpert(self.sim, "vision_only")
+            self._gen = self.expert.rollout_gen(record=False)
+            self._close_ref, self._f_cat, self._last_slip = None, None, 0.0
+            try:
+                phase, k, obs, f_cmd = next(self._gen)
+                break
+            except StopIteration:
+                self.n_uncontrollable += 1
+        else:
+            raise RuntimeError("10 consecutive instances ended before the first force decision")
         self._cur, self._f_cat = (phase, k, obs, f_cmd), f_cmd
         return self._features(*self._cur), {"category": self.sim.inst.category}
 
