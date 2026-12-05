@@ -21,6 +21,9 @@ CAMS = ("front", "wrist")
 TOK, MASK = "observation.language.tokens", "observation.language.attention_mask"
 
 
+GRIP, GRIP_EPS = 6, 1e-3   # gripper action channel: 1.0 = open, ~0.02-0.1 = closing torque
+
+
 class Norm:
     def __init__(self, stats: dict):
         self.s = {k: {kk: np.asarray(vv, dtype=np.float32) for kk, vv in v.items()} for k, v in stats.items()}
@@ -31,9 +34,15 @@ class Norm:
         pick = lambda k: {"mean": np.asarray(st[k]["mean"]).reshape(-1), "std": np.asarray(st[k]["std"]).reshape(-1)}
         tac = {m: np.concatenate([pick("observation.tactile")[m], pick("observation.grip_force")[m]])
                for m in ("mean", "std")}
-        gf = np.stack(ds.hf_dataset.with_format("numpy")["observation.grip_force"]).max(-1)
-        return cls({"state": pick("observation.state"), "action": pick("action"), "tactile": tac,
-                    "force": {"mean": np.array([gf.mean()]), "std": np.array([gf.std()])}})
+        hf = ds.hf_dataset.with_format("numpy")
+        gf = np.stack(hf["observation.grip_force"]).max(-1)
+        act = pick("action")
+        # gripper channel in log space (same fix as touchpolicy ACT: raw mean/std makes a 2x torque error ~0.1 sigma)
+        g = np.log(np.clip(np.stack(hf["action"])[:, GRIP], GRIP_EPS, None))
+        act["mean"][GRIP], act["std"][GRIP] = g.mean(), g.std()
+        return cls({"state": pick("observation.state"), "action": act, "tactile": tac,
+                    "force": {"mean": np.array([gf.mean()]), "std": np.array([gf.std()])},
+                    "grip_log": {"on": np.array([1.0])}})
 
     def save(self, path: Path):
         Path(path).write_text(json.dumps({k: {kk: vv.tolist() for kk, vv in v.items()} for k, v in self.s.items()}))
@@ -42,13 +51,23 @@ class Norm:
     def load(cls, path: Path) -> Norm:
         return cls(json.loads(Path(path).read_text()))
 
+    def _log_grip(self, key) -> bool:
+        return key == "action" and "grip_log" in self.s
+
     def n(self, key, x):
         m, s = (torch.as_tensor(self.s[key][k], dtype=x.dtype, device=x.device) for k in ("mean", "std"))
+        if self._log_grip(key):
+            x = x.clone()
+            x[..., GRIP] = torch.log(x[..., GRIP].clamp_min(GRIP_EPS))
         return (x - m) / (s + 1e-6)
 
     def un(self, key, x):
         m, s = (torch.as_tensor(self.s[key][k], dtype=x.dtype, device=x.device) for k in ("mean", "std"))
-        return x * (s + 1e-6) + m
+        y = x * (s + 1e-6) + m
+        if self._log_grip(key):
+            y = y.clone()
+            y[..., GRIP] = torch.exp(y[..., GRIP])
+        return y
 
 
 def delta_timestamps(cfg: TouchVLAConfig, fps: int) -> dict:

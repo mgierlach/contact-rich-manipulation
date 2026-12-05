@@ -55,3 +55,9 @@
 - Estimate: ~14 A100-80GB-hours + ~45 A100-40GB-hours + ~21 L4-hours.
 - Dry run validates every lerobot CLI flag against the installed `--help`. `--policy.path` is allowlisted because
   lerobot's parser consumes it before help is built (`configs/parser.py:get_path_arg`).
+
+## Log-space gripper channel (2026-12-05)
+- Ported the ACT diagnosis (touchpolicy/DECISIONS.md): with mean/std normalisation of the raw grip-torque
+  channel, a 2× closing-torque error costs ~0.1 σ — cheap in the loss, a crush or slip on fragile items. `Norm`
+  now normalises log(grip) (stats from the dataset, marker key `grip_log`); norm files without the key behave
+  as before. Matters for every arm and for the cloud sweeps.
