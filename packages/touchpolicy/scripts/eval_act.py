@@ -15,7 +15,7 @@ from lerobot.policies.act.modeling_act import ACTPolicy
 from lerobot.policies.act.processor_act import make_act_pre_post_processors
 from tacsim.env import TacSimEnv
 from tacsim.evaluate import outcome_table
-from touchpolicy.common import ENV, device
+from touchpolicy.common import ENV, device, grip_from_log
 
 
 def obs_to_batch(obs: dict, cams, touch: bool) -> dict:
@@ -55,6 +55,8 @@ def main():
         while not done:
             with torch.no_grad():
                 act = post(policy.select_action(pre(obs_to_batch(obs, cams, touch))))
+                if meta.get("grip_log"):
+                    act = grip_from_log(act)
             obs, _, term, trunc, info = env.step(act.squeeze(0).cpu().numpy())
             done = term or trunc
         inst = info["instance"]

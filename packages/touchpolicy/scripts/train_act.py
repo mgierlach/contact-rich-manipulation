@@ -14,7 +14,17 @@ import torch
 from lerobot.datasets.lerobot_dataset import LeRobotDataset
 from lerobot.policies.act.modeling_act import ACTPolicy
 from lerobot.policies.act.processor_act import make_act_pre_post_processors
-from touchpolicy.common import ENV, VARIANTS, act_config, add_env_state, device, env_state_stats, success_episodes
+from touchpolicy.common import (
+    ENV,
+    VARIANTS,
+    act_config,
+    add_env_state,
+    device,
+    env_state_stats,
+    grip_to_log,
+    log_grip_stats,
+    success_episodes,
+)
 
 
 def main():
@@ -30,6 +40,7 @@ def main():
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max_episodes", type=int, default=None)
+    ap.add_argument("--grip_raw", action="store_true", help="old behaviour: gripper channel in raw (not log) space")
     ap.add_argument("--episodes_file", default=None,
                     help="JSON list of episode indices to train on (overrides the success-only default; used by A7)")
     a = ap.parse_args()
@@ -49,6 +60,9 @@ def main():
     stats = {k: dict(v) for k, v in ds.meta.stats.items()}
     if VARIANTS[a.variant]["touch"]:
         stats[ENV] = env_state_stats(stats)
+    if not a.grip_raw:
+        acts = np.stack([np.asarray(x) for x in ds.hf_dataset["action"]])
+        stats["action"] = log_grip_stats(stats["action"], acts)
     stats_t = {k: {s: torch.as_tensor(np.asarray(x), dtype=torch.float32) for s, x in v.items()
                    if np.asarray(x).dtype.kind in "fiu"} for k, v in stats.items()}
     pre, _post = make_act_pre_post_processors(cfg, dataset_stats=stats_t)
@@ -60,7 +74,7 @@ def main():
     ], lr=cfg.optimizer_lr, weight_decay=cfg.optimizer_weight_decay)
     dl = torch.utils.data.DataLoader(ds, batch_size=a.batch, shuffle=True, num_workers=a.workers, drop_last=True,
                                      persistent_workers=a.workers > 0, pin_memory=False)
-    meta = dict(vars(a), n_train_episodes=len(eps), n_frames=ds.num_frames, cameras=cams, image_size=size)
+    meta = dict(vars(a), grip_log=not a.grip_raw, n_train_episodes=len(eps), n_frames=ds.num_frames, cameras=cams, image_size=size)
     (out / "train_meta.json").write_text(json.dumps(meta, indent=1))
     print(json.dumps(meta), flush=True)
 
@@ -69,6 +83,8 @@ def main():
         for batch in dl:
             if VARIANTS[a.variant]["touch"]:
                 batch = add_env_state(batch)
+            if not a.grip_raw:
+                batch["action"] = grip_to_log(batch["action"])
             batch = pre(batch)
             loss, info = policy.forward(batch)
             opt.zero_grad(set_to_none=True)
