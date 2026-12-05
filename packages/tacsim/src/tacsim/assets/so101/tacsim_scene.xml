@@ -1,0 +1,47 @@
+<mujoco model="tacsim">
+  <include file="so101_tactile.xml"/>
+  <option timestep="0.0016666666666666668" cone="elliptic" impratio="10">
+    <flag autoreset="disable"/>
+  </option>
+  <visual><headlight diffuse="0.6 0.6 0.6" ambient="0.35 0.35 0.35" specular="0 0 0"/>
+    <global offwidth="640" offheight="480"/></visual>
+  <asset>
+    <texture type="2d" name="wood" builtin="flat" rgb1="0.78 0.72 0.62" width="64" height="64"/>
+    <material name="table" texture="wood" rgba="0.85 0.8 0.72 1"/>
+  </asset>
+  <worldbody>
+    <light pos="0.3 0 1.2" dir="0 0 -1" directional="true" diffuse="0.6 0.6 0.6"/>
+    <geom name="table" type="plane" size="0.6 0.6 0.02" material="table" contype="5" conaffinity="3" condim="3"/>
+    <geom name="tray" type="box" size="0.05 0.05 0.001" pos="0.17 -0.16 0.001" rgba="0.3 0.7 0.35 1"
+      contype="0" conaffinity="0"/>
+    <camera name="front" pos="0.55 0.0 0.32" xyaxes="0 1 0 -0.5 0 0.85" fovy="55"/>
+    <camera name="top" pos="0.2 0.0 0.65" xyaxes="0 -1 0 1 0 0" fovy="50"/>
+    <body name="obj_crisps_bag" pos="2.0 0.0 0.05" gravcomp="1e-6">
+      <freejoint name="obj_crisps_bag"/>
+      <geom name="obj_crisps_bag" type="box" size="0.016 0.03 0.035" rgba="0.95 0.75 0.1 1" mass="0.1" condim="4"
+        friction="0.6 0.005 0.0005" solref="0.01 1" contype="2" conaffinity="2" priority="3"/>
+    </body>
+    <body name="obj_egg_carton" pos="2.3 0.0 0.05" gravcomp="1e-6">
+      <freejoint name="obj_egg_carton"/>
+      <geom name="obj_egg_carton" type="box" size="0.018 0.025 0.022" rgba="0.85 0.8 0.7 1" mass="0.1" condim="4"
+        friction="0.6 0.005 0.0005" solref="0.01 1" contype="2" conaffinity="2" priority="3"/>
+    </body>
+    <body name="obj_bottle" pos="2.6 0.0 0.05" gravcomp="1e-6">
+      <freejoint name="obj_bottle"/>
+      <geom name="obj_bottle" type="cylinder" size="0.02 0.035" rgba="0.2 0.5 0.9 0.8" mass="0.1" condim="4"
+        friction="0.6 0.005 0.0005" solref="0.01 1" contype="0" conaffinity="4" priority="3"/>
+      <geom name="obj_bottle_grip" type="capsule" size="0.02 0.012000000000000004" rgba="0 0 0 0" mass="0.1"
+        condim="4" friction="0.6 0.005 0.0005" solref="0.01 1" contype="2" conaffinity="2" priority="3"/>
+    </body>
+    <body name="obj_fruit" pos="2.9 0.0 0.05" gravcomp="1e-6">
+      <freejoint name="obj_fruit"/>
+      <geom name="obj_fruit" type="sphere" size="0.022" rgba="0.9 0.3 0.2 1" mass="0.1" condim="6"
+        friction="0.6 0.005 0.0005" solref="0.01 1" contype="2" conaffinity="2" priority="3"/>
+    </body>
+    <body name="obj_box" pos="3.2 0.0 0.05" gravcomp="1e-6">
+      <freejoint name="obj_box"/>
+      <geom name="obj_box" type="box" size="0.018 0.022 0.035" rgba="0.6 0.45 0.3 1" mass="0.1" condim="4"
+        friction="0.6 0.005 0.0005" solref="0.01 1" contype="2" conaffinity="2" priority="3"/>
+    </body>
+  </worldbody>
+</mujoco>

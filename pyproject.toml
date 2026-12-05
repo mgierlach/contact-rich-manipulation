@@ -1,0 +1,15 @@
+[project]
+name = "contact-rich-manipulation"
+version = "0.1.0"
+description = "Touch In, Force Out: tactile simulation, grip-force prediction, touch-conditioned policies and RL"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+ignore = ["C408", "E701", "E702"]
