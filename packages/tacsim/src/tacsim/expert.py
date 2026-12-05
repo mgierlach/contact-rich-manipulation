@@ -42,8 +42,10 @@ def torque_for_force(force_n: float, k_n_per_nm: float) -> float:
 
 class ScriptedExpert:
     def __init__(self, env: TacSimEnv, mode: str = "privileged", k_n_per_nm: float = 16.0,
-                 rng: np.random.Generator | None = None, noise: float = 0.0):
+                 rng: np.random.Generator | None = None, noise: float = 0.0, force_hook=None):
         self.env, self.mode, self.k, self.noise = env, mode, k_n_per_nm, noise
+        # optional learned re-targeting: force_hook(phase, step_in_phase, obs, f_cmd) -> f_cmd
+        self.force_hook = force_hook
         self.rng = rng or np.random.default_rng(0)
 
     # ------------------------------------------------------------------ planning
@@ -143,6 +145,8 @@ class ScriptedExpert:
                 q, _ = e.ik_face.solve(pos, y, q, iters=30)
                 if self.noise:
                     q = q + self.noise * self.rng.standard_normal(5)
+                if self.force_hook is not None and force is not None:
+                    f_cmd = self.force_hook(name, k, obs, f_cmd)
                 f_use = f_cmd
                 if force is not None and self.mode != "vision_only":
                     # gentle grasp: from first contact, ramp the force target 40% -> 100% over RAMP_STEPS
