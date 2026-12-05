@@ -24,6 +24,7 @@ members = [
     "tacdata",
     "tacsim",
     "touchpolicy",
+    "touchvla",
 ]
 
 [[package]]
@@ -3488,6 +3489,29 @@ wheels = [
 name = "touchpolicy"
 version = "0.1.0"
 source = { editable = "packages/touchpolicy" }
+dependencies = [
+    { name = "tacdata" },
+    { name = "tacsim" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "tacdata", editable = "packages/tacdata" },
+    { name = "tacsim", editable = "packages/tacsim" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9.2.0" }]
+
+[[package]]
+name = "touchvla"
+version = "0.1.0"
+source = { editable = "packages/touchvla" }
 dependencies = [
     { name = "tacdata" },
     { name = "tacsim" },

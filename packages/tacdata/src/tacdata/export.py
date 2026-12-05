@@ -8,6 +8,7 @@ Per episode: meta/tacsim_episodes.parquet with the outcome label, hidden instanc
 from __future__ import annotations
 
 import json
+import signal
 import time
 from pathlib import Path
 
@@ -52,39 +53,48 @@ def generate(root: str | Path, repo_id: str, n_episodes: int, mode: str = "privi
                                robot_type="so101_tactile_sim", use_videos=bool(cameras), vcodec=vcodec)
     env = TacSimEnv(cameras=cameras, image_size=image_size, split=split, tactile_noise=tactile_noise)
     rows, t0 = [], time.time()
-    for k in range(n_episodes):
-        seed = seed0 + k
-        env.reset(seed=seed)
-        ex = ScriptedExpert(env, mode, rng=np.random.default_rng(seed), noise=expert_noise)
-        frames, info = ex.rollout(record=True)
-        task = task_text(env.inst.category)
-        prev, k_in = None, 0
-        for obs, action, finfo in frames:
-            ph = finfo.get("phase", "home")
-            k_in = k_in + 1 if ph == prev else 0
-            prev = ph
-            tac = obs["tactile"]
-            frame = {
-                "observation.state": obs["state"],
-                "observation.tactile": tac.reshape(-1).astype(np.float32),
-                "observation.grip_force": tac[:, 0].sum(axis=(1, 2)).astype(np.float32),
-                "action": np.asarray(action, dtype=np.float32),
-                "phase": np.array([PHASES.index(ph), k_in], dtype=np.int64),
-                "task": task,
-            }
-            for c in cameras:
-                frame[f"observation.images.{c}"] = obs[f"image_{c}"]
-            ds.add_frame(frame)
-        ds.save_episode()
-        inst = info["instance"]
-        rows.append(dict(episode_index=k, seed=seed, mode=mode, split=split, outcome=info["outcome"],
-                         n_frames=len(frames), peak_grip=info["peak_grip"], max_slip=info["max_slip"],
-                         grip_gain=info["grip_gain"], tactile_noise=json.dumps(tactile_noise or {}),
-                         expert_noise=expert_noise, **{f"inst_{k2}": v for k2, v in inst.items()}))
-        if (k + 1) % 50 == 0:
-            el = time.time() - t0
-            print(f"{repo_id}: {k + 1}/{n_episodes} episodes, {el:.0f}s, ETA {el / (k + 1) * (n_episodes - k - 1):.0f}s",
-                  flush=True)
-    ds.finalize()
-    pd.DataFrame(rows).to_parquet(root / "meta" / "tacsim_episodes.parquet", index=False)
+    # finalize in `finally`: an interrupted run (exception, Ctrl-C, SIGTERM) still leaves a valid, shorter dataset.
+    # (2026-12-05: three runs were killed mid-way and left unreadable parquet files without footers.)
+    def _sigterm(*_):
+        raise SystemExit(143)
+
+    old = signal.signal(signal.SIGTERM, _sigterm)
+    try:
+        for k in range(n_episodes):
+            seed = seed0 + k
+            env.reset(seed=seed)
+            ex = ScriptedExpert(env, mode, rng=np.random.default_rng(seed), noise=expert_noise)
+            frames, info = ex.rollout(record=True)
+            task = task_text(env.inst.category)
+            prev, k_in = None, 0
+            for obs, action, finfo in frames:
+                ph = finfo.get("phase", "home")
+                k_in = k_in + 1 if ph == prev else 0
+                prev = ph
+                tac = obs["tactile"]
+                frame = {
+                    "observation.state": obs["state"],
+                    "observation.tactile": tac.reshape(-1).astype(np.float32),
+                    "observation.grip_force": tac[:, 0].sum(axis=(1, 2)).astype(np.float32),
+                    "action": np.asarray(action, dtype=np.float32),
+                    "phase": np.array([PHASES.index(ph), k_in], dtype=np.int64),
+                    "task": task,
+                }
+                for c in cameras:
+                    frame[f"observation.images.{c}"] = obs[f"image_{c}"]
+                ds.add_frame(frame)
+            ds.save_episode()
+            inst = info["instance"]
+            rows.append(dict(episode_index=k, seed=seed, mode=mode, split=split, outcome=info["outcome"],
+                             n_frames=len(frames), peak_grip=info["peak_grip"], max_slip=info["max_slip"],
+                             grip_gain=info["grip_gain"], tactile_noise=json.dumps(tactile_noise or {}),
+                             expert_noise=expert_noise, **{f"inst_{k2}": v for k2, v in inst.items()}))
+            if (k + 1) % 50 == 0:
+                el = time.time() - t0
+                print(f"{repo_id}: {k + 1}/{n_episodes} episodes, {el:.0f}s, ETA {el / (k + 1) * (n_episodes - k - 1):.0f}s",
+                      flush=True)
+    finally:
+        signal.signal(signal.SIGTERM, old)
+        ds.finalize()
+        pd.DataFrame(rows).to_parquet(root / "meta" / "tacsim_episodes.parquet", index=False)
     return root
