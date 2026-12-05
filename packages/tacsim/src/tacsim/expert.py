@@ -48,7 +48,7 @@ class ScriptedExpert:
 
     # ------------------------------------------------------------------ planning
     def target_force(self) -> float:
-        inst = self.env.inst if self.mode == "privileged" else category_mean(self.env.inst.category)
+        inst = self.env.inst if self.mode == "privileged" else category_mean(self.env.inst.category, self.env.split)
         # aim high inside the safe band [f_min, 0.7*crush] (log scale): f_min only covers gravity with a 1.5x margin,
         # not the inertial loads of carrying; q=0.5 dropped ~30% of light bags, q=0.75 ~3% (DECISIONS.md)
         lo, hi = inst.f_min(), 0.7 * inst.crush

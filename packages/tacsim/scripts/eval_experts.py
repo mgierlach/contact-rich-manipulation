@@ -15,9 +15,10 @@ ap.add_argument("--modes", nargs="+", default=["privileged", "vision_only", "tac
 ap.add_argument("--n", type=int, default=200)
 ap.add_argument("--seed0", type=int, default=10_000)
 ap.add_argument("--out", default="results/experts.csv")
+ap.add_argument("--split", default="standard")
 a = ap.parse_args()
 
-env = TacSimEnv()
+env = TacSimEnv(split=a.split)
 rows = []
 for mode in a.modes:
     t = time.time()

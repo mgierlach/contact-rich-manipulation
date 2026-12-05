@@ -16,7 +16,7 @@ import mujoco
 import numpy as np
 
 from .ik import ARM_JOINTS, IK
-from .objects import CATEGORIES, Instance, sample_instance
+from .objects import CATEGORIES, SPLIT_CATEGORIES, Instance, sample_instance
 from .scene import CONTROL_HZ, PARK, TIMESTEP, TRAY, build_model
 from .tactile import read_pads
 
@@ -66,11 +66,12 @@ class TacSimEnv(gym.Env):
 
     def __init__(self, categories: list[str] | None = None, cameras: tuple[str, ...] = (), image_size: int = 96,
                  max_steps: int = 300, tactile_noise: dict | None = None,
-                 grip_gain_range: tuple[float, float] = GRIP_GAIN_RANGE):
+                 grip_gain_range: tuple[float, float] = GRIP_GAIN_RANGE, split: str = "standard"):
         self.grip_gain_range = grip_gain_range
+        self.split = split
         self.m = build_model()
         self.d = mujoco.MjData(self.m)
-        self.categories = categories or list(CATEGORIES)
+        self.categories = categories or list(SPLIT_CATEGORIES[split])
         self.cameras = cameras
         self.image_size = image_size
         self.max_steps = max_steps
@@ -110,7 +111,7 @@ class TacSimEnv(gym.Env):
         rng = self.np_random
         mujoco.mj_resetData(self.m, self.d)
         cat = options.get("category") or self.categories[int(rng.integers(len(self.categories)))]
-        self.inst: Instance = options.get("instance") or sample_instance(cat, rng)
+        self.inst: Instance = options.get("instance") or sample_instance(cat, rng, self.split)
         self.grip_gain = float(options.get("grip_gain", rng.uniform(*self.grip_gain_range)))
         self.obj = self.m.body(f"obj_{cat}").id
         self.obj_geom = self.m.geom(f"obj_{cat}").id     # visible geom
@@ -273,7 +274,7 @@ class TacSimEnv(gym.Env):
 
     def _info(self) -> dict:
         s = self.stats
-        return dict(instance=self.inst.as_dict(), grip_gain=self.grip_gain, outcome=s.outcome, success=s.success, crushed=s.crushed, dropped=s.dropped,
+        return dict(instance=self.inst.as_dict(), split=self.split, grip_gain=self.grip_gain, outcome=s.outcome, success=s.success, crushed=s.crushed, dropped=s.dropped,
                     sim_error=s.sim_error,
                     peak_grip=s.peak_grip, max_slip=s.max_slip, grip_force=float(self.pad_normal_sums().max()),
                     object_pos=self.d.xpos[self.obj].copy(), steps=s.steps)

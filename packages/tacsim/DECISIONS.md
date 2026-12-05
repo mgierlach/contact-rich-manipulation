@@ -2,26 +2,31 @@
 
 Newest first. Each entry: what changed, why, the evidence. Numbers are from `scripts/eval_experts.py`.
 
-## NEXT (designed, not implemented): narrow-band "fragile" split
-Overrides only the physics ranges (geometry unchanged) for egg_carton, crisps_bag and fruit. It would be
-selected with `TacSimEnv(split="fragile")` and threaded through `sample_instance` / `category_mean`.
-Monte-Carlo design check (20k samples each). Columns:
-- feasible: f_min < 0.7·crush
-- oracle-ok: the true-instance target holds without crushing
-- category+loop: the category target, tracked exactly
-- open-loop: the category target × hidden gain U(0.6, 1.4)
+## Fragile split implemented (`TacSimEnv(split="fragile")`): touch now has headroom
+| fragile split (egg, crisps, fruit), 300 shared instances | success [95% Wilson] | crushed | dropped |
+|---|---|---|---|
+| privileged | **0.887** [0.846, 0.918] | 0.040 | 0.043 |
+| tactile_reactive (category avg + force loop) | 0.827 [0.780, 0.865] | 0.173 | 0.000 |
+| vision_only (category avg, open loop) | 0.793 [0.744, 0.835] | 0.190 | 0.017 |
 
-| ranges (mass kg, μ, crush N) | feasible | oracle-ok | category+loop | open-loop |
-|---|---|---|---|---|
-| egg standard (.05–.12, .4–.8, 2–5) | 0.98 | 1.00 | 1.00 | 0.94 |
-| egg F1 (.05–.15, .35–.8, 1.5–4.5) | 0.82 | 0.95 | 0.87 | 0.82 |
-| crisps F1 (.03–.10, .35–.9, 1.2–4.0) | 0.93 | 0.99 | 0.91 | 0.87 |
-| fruit F1 (.08–.25, .3–.8, 2.5–8.0) | 0.80 | 0.94 | 0.85 | 0.80 |
-| F2 (wider still) | 0.79–0.86 | 0.91–0.95 | 0.79–0.82 | 0.76–0.80 |
+On the standard split, every mode stays at 0.92–0.94 (privileged 0.937, tactile 0.937, vision 0.923).
+- The privileged vs vision gap (9.4 points, CIs don't overlap) is the value of knowing the instance's physics.
+  The force loop alone gives about 3 points (it only removes the gripper-gain error). **The remaining ~6 points are
+  what a learned touch policy can win by inferring the instance from contact.** That's the research question
+  for P2/P3.
+- Ranges (G1): egg mass .04–.10 kg, μ .4–.8, crush 2–6 N; crisps .02–.06, .4–.9, 1.5–5; fruit .06–.16, .4–.8, 3.5–10.
 
-This explains the standard-split result: there, category-average force is ≥ 0.94 "ok" even open loop.
-**Plan:** use F1. It gives an oracle-to-open-loop gap of 8–14 points per category, with most instances
-feasible. Then rerun `eval_experts.py` and check that the simulated gap matches this analytic one.
+## Measured grasp-friction efficiency η = 0.5 (`scripts/calibrate_friction.py`)
+- The first fragile ranges (F1, designed with the textbook hold model F = m·g/(2μ)) gave privileged only 51%,
+  against about 95% predicted. Drops happened even at 1.8× the textbook force.
+- Calibration: hold at 2 N with the force loop, bisect the mass at which pick-and-place stops succeeding (3 seeds × 3 μ).
+  η = μ_eff/μ ≈ 0.50–0.63 on flat objects (box 0.50, egg 0.51, crisps 0.63).
+  - Low-force bottles and low-μ spheres fail for other reasons (rolling or rotating out), so η is lower there and noisy.
+  - Causes: point-contact sphere taxels, soft-contact creep, lift and carry accelerations.
+- `Instance.f_min` now includes η = 0.5, so the experts' model matches the simulator. The ranges were then redesigned by
+  Monte Carlo, including η and the observed ~1.3× peak-over-target overshoot. The predicted oracle / category success
+  ≈ 0.9 / 0.7 per category matched the simulated result above.
+- First attempt F1 (Monte Carlo without η) is kept as a lesson: **calibrate the simulator before designing experiments on it.**
 
 ## Expert design frozen (300 shared instances, crush on, hidden gripper gain on)
 | mode | success [95% Wilson] | crushed | dropped |
