@@ -61,3 +61,12 @@
   channel, a 2× closing-torque error costs ~0.1 σ — cheap in the loss, a crush or slip on fragile items. `Norm`
   now normalises log(grip) (stats from the dataset, marker key `grip_log`); norm files without the key behave
   as before. Matters for every arm and for the cloud sweeps.
+
+## MPS pilot, arm V, full expert dataset (2026-12-06)
+- 300 steps, batch 8, log-grip norm, 527 successful episodes: loss 0.19 → 0.035 (step 300), 1.4 s/step,
+  5.6 samples/s, 2.2 GB MPS. 425 s wall time. The training path is verified end to end on the full dataset.
+- Closed loop, 10 held-out seeds: 0/10 (8 not grasped, 2 crushed). Expected at 300 steps (~0.15 epochs); it checks
+  the plumbing, not the arm. Inference p50 **304 ms per 50-step chunk** on MPS (vs 580 ms in the earlier smoke test
+  under CPU contention). Still ~9× the 33 ms control period, so async chunk execution is required (A6).
+- Extrapolation for the decision: 20k steps × 3 seeds × 5 arms at 1.4 s/step is ~5.8 days of the laptop, so the
+  sweep stays a cloud job (`cloud/jobs.py`). Nothing was run in the cloud (needs approval).
