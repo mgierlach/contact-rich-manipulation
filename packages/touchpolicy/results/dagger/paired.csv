@@ -1,0 +1,5 @@
+a,b,n,a_only_success,b_only_success,mcnemar_exact_p
+dagger_vt_it3,act_vision_touch_s0,100,24,8,0.007
+dagger_v_it3,act_vision_s0,100,19,2,0.0002
+dagger_vt_control,act_vision_touch_s0,100,8,6,0.7905
+dagger_vt_it3,dagger_v_it3,100,16,10,0.3269

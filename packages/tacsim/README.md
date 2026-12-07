@@ -1,5 +1,7 @@
 # tacsim: a tactile SO-101 pick-and-place simulator with hidden object physics
 
+> **In plain words.** A simulated robot arm with touch-sensing fingertips that picks up fragile objects whose weight and breaking point it can't see. It is the test bench for everything else in this repo: cheap to run, repeatable, and with the true value of every hidden property known.
+
 A MuJoCo simulation of the SO-101 arm (MuJoCo Menagerie model, Apache-2.0) with two **3×4 taxel
 fingertip pads** (MuJoCo `touch_grid`: normal + 2 shear channels per taxel, like a 12-point tactile pad). It
 includes a force-limited gripper and fragile retail objects whose mass, friction, softness and
@@ -18,17 +20,20 @@ the sibling packages.
 | `ScriptedExpert` | `privileged` (true physics + force loop), `tactile_reactive` (category average + force loop on touch), `vision_only` (category average, open loop) |
 | `evaluate` | outcome tables with Wilson 95% intervals |
 
-## Results so far (300 shared instances per mode)
+## Results (fragile split, the same 300 held-out instances per controller, seeds 50,000–50,299)
 | mode | success [95% CI] | crushed | dropped |
 |---|---|---|---|
-| privileged | 0.917 [0.880, 0.943] | 0.017 | 0.047 |
-| tactile_reactive | 0.927 [0.891, 0.951] | 0.040 | 0.030 |
-| vision_only | 0.940 [0.907, 0.962] | 0.037 | 0.007 |
+| privileged (true physics + force loop) | 83.7% [79.1, 87.4] | 6.0% | 6.0% |
+| tactile_reactive (category force + loop on touch) | 76.3% [71.2, 80.8] | 20.0% | 2.3% |
+| vision_only (category force, open loop) | 74.7% [69.5, 79.3] | 20.7% | 3.3% |
 
-So far, **scripted** touch doesn't beat a well-chosen category-average force on these ranges. The safe
-force band is wide, except for egg cartons (≈ 70–80% success for every mode). That's a result in itself,
-and it sets the design of the learning experiments: they need a narrow-band fragile split. Everything
-that went wrong getting here, and how it was fixed, is in [DECISIONS.md](DECISIONS.md).
+The fragile split narrows the safe force band (egg cartons, crisps bags, fruit, with crush thresholds close to the
+holding force). On the first, standard split all three modes scored 92–94%: the band was wide enough that a
+category-average force was fine, so the learning experiments use the fragile split. `info_gap_fragile.png` shows
+the share of instances whose safe window excludes the category-average force. Everything that went wrong getting
+here, and how it was fixed, is in [DECISIONS.md](DECISIONS.md).
+
+![info gap](results/info_gap_fragile.png)
 
 ## Use
 ```bash

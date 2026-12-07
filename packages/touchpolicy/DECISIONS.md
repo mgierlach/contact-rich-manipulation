@@ -66,4 +66,28 @@
 - Stop rule applied: two ACT rounds done (gripper precision, then execution). Not pursued: more seeds, DAgger with the
   privileged expert as the corrector (the principled fix for drift and feedback imitation), and a gripper-force
   head trained on residuals. DAgger is the first thing to try with more time.
-- A7 ACT arms dropped on this basis (see report/notes/a7.md).
+- A7 ACT arms dropped on this basis (see robotics-portfolio-report/notes/a7.md).
+
+## DAgger on the grip channel (2026-12-06)
+- The scripted expert is a phase planner: it can't take over the arm mid-episode. Its force loop, though, is a
+  function of the current state, so the gripper channel can be relabelled in any state the policy reaches
+  (`scripts/dagger.py`, `GripCorrector`): open → 1.0; closing before the grasp holds → torque for the ramped goal
+  force; grasp established → previous command × goal / measured force, clipped to ×[0.5, 2]. The goal force is the
+  privileged one. Arm channels of DAgger frames are masked out of the loss.
+- Trace check before launching (seed 60000, vision+touch BC): the policy raises its torque 0.067 → 0.107 while pad
+  force climbs from 3.0 N to the 5.8 N crush threshold (target 3.3 N); the corrector labels ~0.062 throughout.
+  That is exactly the missing feedback.
+- Protocol: 3 iterations × 120 rollouts (seeds 60000+, disjoint from evaluation), fine-tune 5k steps at lr 5e-5 on
+  expert + all DAgger data (50/50 per batch), normalisation stats fixed to the BC model's. Evaluation: the same 100
+  held-out seeds and temporal ensembling (0.01) as the BC table. Control: the same 5k-step fine-tune on expert data
+  only. Then the vision-only arm.
+- Result (`scripts/analyse_dagger.py`, `results/dagger/`): success BC → rounds 1/2/3 = 20 → 28/18/36% (vision +
+  touch) and 13 → 28/22/30% (vision); crushed 64 → 47% and 64 → 48%. Paired on the 100 shared seeds, round 3 vs BC
+  24/8 (p = 0.007) and 19/2 (p < 0.001); control vs BC 8/6 (p = 0.79). Touch vs vision at round 3: 16/10 (p = 0.33).
+- Reading: the missing feedback loop was the bottleneck, and the grip relabels supply it for both input sets. Touch
+  shows no measurable extra gain at n = 100 with one training seed. Next if continued: a second training seed of
+  round 3 for both variants (~2 h), and more rounds, since round 2 dipped for both.
+- What didn't change: median peak grip on grasped episodes stays ~3.7–4.1 N and crushed episodes still end at the
+  threshold; fewer episodes reach it. Under-gripping rose (not grasped 4% → 10–12%): the relabels lower torque in
+  states where the policy was also about to lose the grasp.
+- Cost: collect 120 rollouts ~13 min, fine-tune 5k steps ~15 min, evaluate 100 ~20 min; the whole run ~4 h.

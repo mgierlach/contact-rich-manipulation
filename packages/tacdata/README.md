@@ -1,5 +1,7 @@
 # tacdata: tacsim rollouts as LeRobot v3 datasets
 
+> **In plain words.** Saves every simulated grasp, successes and failures alike, in the standard LeRobot dataset format, so the tools and models used for real-robot data work on it unchanged.
+
 Writes scripted-expert rollouts from `tacsim` as standard LeRobot v3 datasets (parquet + mp4), plus a sidecar
 with per-episode labels.
 
